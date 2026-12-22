@@ -1,0 +1,17 @@
+# = LASERGRBL OS: автопоиск порта Ардуино (GRBL) =
+# CH340/CH341 (клоны Arduino Nano/Uno), FTDI, CP210x, PL2303
+KERNEL=="ttyUSB[0-9]*", ATTRS{idVendor}=="1a86", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyUSB[0-9]*", ATTRS{idVendor}=="0403", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyUSB[0-9]*", ATTRS{idVendor}=="10c4", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyUSB[0-9]*", ATTRS{idVendor}=="067b", RUN+="/usr/bin/lgrbl-autodetect %k"
+# Оригинальные Arduino (ATmega32U4 / atmega16u2)
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="2341", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="2a03", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="1eaf", RUN+="/usr/bin/lgrbl-autodetect %k"
+# и любые другие последовательные устройства
+KERNEL=="ttyUSB[0-9]*", RUN+="/usr/bin/lgrbl-autodetect %k"
+KERNEL=="ttyACM[0-9]*", RUN+="/usr/bin/lgrbl-autodetect %k"
+
+# = Автомонтирование флешки с G-кодом =
+KERNEL=="sd[b-z][0-9]", ACTION=="add", RUN+="/usr/bin/mount-usb %k"
+KERNEL=="sd[b-z][0-9]", ACTION=="remove", RUN+="/usr/bin/umount -f /media/usb"

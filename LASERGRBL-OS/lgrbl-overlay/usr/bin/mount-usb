@@ -1,0 +1,9 @@
+#!/bin/sh
+# Автомонтирование флешки с G-кодом в /media/usb
+DEV="$1"
+mkdir -p /media/usb
+umount /media/usb 2>/dev/null
+# UTF-8 важен для русских имён файлов на флешке
+mount -t auto -o flush,iocharset=utf8 "/dev/$DEV" /media/usb 2>/dev/null \
+  || mount -t auto "/dev/$DEV" /media/usb 2>/dev/null
+touch /tmp/lgrbl-usb-changed

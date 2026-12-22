@@ -1,0 +1,5 @@
+#!/bin/sh
+# Вызывается udev при подключении/отключении Ардуино.
+# Рабочий стол следит за этим файлом и сам переподключается.
+echo "$(date +%H:%M:%S) порт: $1" >> /var/log/lgrbl-udev.log
+touch /tmp/lgrbl-ports-changed

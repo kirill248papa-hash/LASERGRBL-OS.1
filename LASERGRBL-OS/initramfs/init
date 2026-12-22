@@ -1,0 +1,86 @@
+#!/bin/sh
+# === Мини-система установщика LASERGRBL OS ===
+# Живёт на установочной флешке только на время установки.
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t devtmpfs none /dev
+/bin/busybox --install -s /bin
+clear
+echo ""
+echo "  ============================================"
+echo "      Добро пожаловать в LASERGRBL OS"
+echo "         Установщик системы, версия 2.0"
+echo "  ============================================"
+echo ""
+echo "  ОС будет установлена НА НАКОПИТЕЛЬ (диск/SSD),"
+echo "  а не в оперативную память."
+echo ""
+echo "  Внимание! На выбранном диске ВСЕ данные будут стёрты."
+echo ""
+
+# --- ищем установочный носитель ---
+mkdir -p /cdrom /rootfs /mnt
+SRC=""
+for dev in /dev/sr0 /dev/sr1 /dev/sda /dev/sdb /dev/sdc /dev/sdd; do
+  if mount -t iso9660 -o ro "$dev" /cdrom 2>/dev/null; then
+    if [ -f /cdrom/lgrbl/rootfs.ext4 ]; then SRC="$dev"; break; fi
+    umount /cdrom 2>/dev/null
+  fi
+done
+if [ -z "$SRC" ]; then
+  echo "  ОШИБКА: установочный носитель не найден."
+  echo "  Проверьте, что флешка вставлена, и нажмите Enter."
+  read X
+  reboot -f
+fi
+echo "  Носитель установщика: $SRC (его выбирать НЕЛЬЗЯ)"
+echo ""
+echo "  Диски в системе:"
+grep -vE "^major|loop|ram" /proc/partitions | while read M MA MI NAME BLK; do
+  [ -z "$NAME" ] && continue
+  case "$NAME" in *p*|sr*) continue ;; esac
+  GB=$(( BLK / 1048576 ))
+  echo "   /dev/$NAME — примерно ${GB} ГБ"
+done
+echo ""
+echo "  На какой диск установить LASERGRBL OS? (имя из списка, например sda)"
+echo -n "  > "
+read DISK
+[ -b "/dev/$DISK" ] || { echo "  Нет такого диска."; sh; }
+echo ""
+echo -n "  Введите YES для подтверждения: "
+read CONF
+[ "$CONF" = "YES" ] || { echo "  Отмена. Нажмите Enter для перезагрузки."; read X; reboot -f; }
+echo ""
+
+# --- монтируем rootfs установщика и работаем изнутри неё ---
+mount -o loop /cdrom/lgrbl/rootfs.ext4 /rootfs \
+  || { echo "  ОШИБКА: не смонтировать rootfs"; sh; }
+mount --bind /dev /rootfs/dev
+mount -t proc none /rootfs/proc
+mount -t sysfs none /rootfs/sys
+
+chroot /rootfs /usr/bin/lgrbl-install "$DISK"
+RET=$?
+
+umount /rootfs/dev /rootfs/proc /rootfs/sys 2>/dev/null
+umount /rootfs 2>/dev/null
+sync
+
+echo ""
+if [ $RET -eq 0 ]; then
+  echo "  ==========================================="
+  echo "   УСТАНОВКА ЗАВЕРШЕНА УСПЕШНО!"
+  echo "   LASERGRBL OS стоит на диске /dev/$DISK."
+  echo "   Выньте установочную флешку."
+  echo -n "   Нажмите Enter для перезагрузки > "
+  read X
+  umount /cdrom 2>/dev/null
+  reboot -f
+else
+  echo "  Установка не удалась (код $RET)."
+  echo "  Консоль для диагностики откроется по Enter."
+  read X
+  sh
+fi

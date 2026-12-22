@@ -1,0 +1,44 @@
+# =====================================================
+# LASERGRBL OS v2.0 — конфигурация Buildroot
+# ПК: Intel Core 2 Duo, 2 ГБ ОЗУ
+# ОС устанавливается на жёсткий диск/SSD (ext4), не в ОЗУ
+# =====================================================
+
+# --- Архитектура: x86_64 под Core 2 Duo ---
+BR2_x86_64=y
+BR2_x86_core2=y
+BR2_OPTIMIZE_2=y
+
+# --- Ядро Linux (LTS, отлично работает на Core 2 Duo) ---
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION=y
+BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="6.6.32"
+BR2_LINUX_KERNEL_USE_DEFCONFIG=y
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="kernel.fragment"
+BR2_LINUX_KERNEL_INSTALL_TARGET=y
+
+# --- Базовая система ---
+BR2_PACKAGE_BUSYBOX=y
+BR2_PACKAGE_EUDEV=y
+
+# --- Установочный инструментарий (разметка, GRUB) ---
+BR2_PACKAGE_UTIL_LINUX=y
+BR2_PACKAGE_UTIL_LINUX_SFDISK=y
+BR2_PACKAGE_E2FSPROGS=y
+BR2_PACKAGE_GRUB2=y
+
+# --- Графика: Python + pygame на SDL (фреймбуфер, без X11) ---
+BR2_PACKAGE_PYTHON3=y
+BR2_PACKAGE_PYGAME=y
+BR2_PACKAGE_SDL=y
+BR2_PACKAGE_SDL_TTF=y
+BR2_PACKAGE_SDL_IMAGE=y
+BR2_PACKAGE_SDL_MIXER=y
+BR2_PACKAGE_DEJAVU=y
+
+# --- Корневая ФС: ext4 НА ДИСКЕ (не initramfs!) ---
+BR2_TARGET_ROOTFS_EXT2=y
+BR2_TARGET_ROOTFS_EXT2_4=y
+BR2_TARGET_ROOTFS_EXT2_LABEL="LGRBL"
+BR2_TARGET_ROOTFS_EXT2_SIZE="512M"
+BR2_ROOTFS_OVERLAY="lgrbl-overlay"

@@ -1,0 +1,60 @@
+#!/bin/sh
+# === Установщик LASERGRBL OS на накопитель ===
+# Запускается из мини-системы установщика (chroot в rootfs).
+# $1 — имя диска, например sda
+DISK="$1"
+if [ -z "$DISK" ] || [ ! -b "/dev/$DISK" ]; then
+  echo "  ОШИБКА: диск не задан"
+  exit 1
+fi
+
+echo ""
+echo "  ============================================"
+echo "      Добро пожаловать в LASERGRBL OS"
+echo "  ============================================"
+echo ""
+echo "  Устанавливаю на /dev/$DISK ..."
+sleep 2
+
+echo "  [1/6] Создаю таблицу разделов..."
+sfdisk /dev/$DISK >/dev/null 2>&1 <<PART
+label: dos
+start=1MiB, type=83, bootable
+PART
+
+echo "  [2/6] Форматирую раздел ext4..."
+mkfs.ext4 -F -L LGRBL "/dev/${DISK}1"
+
+echo "  [3/6] Копирую файлы ОС (1-2 минуты)..."
+mount "/dev/${DISK}1" /mnt
+( tar cf - . \
+    --exclude=./mnt --exclude=./proc \
+    --exclude=./sys --exclude=./dev ) \
+  | ( cd /mnt && tar xf - )
+
+echo "  [4/6] Настраиваю загрузку..."
+echo "/dev/${DISK}1  /  ext4  defaults,noatime 0 1" > /mnt/etc/fstab
+mkdir -p /mnt/boot/grub
+cat > /mnt/boot/grub/grub.cfg <<GRUB
+set default=0
+set timeout=3
+menuentry "LASERGRBL OS" {
+    linux /boot/bzImage root=/dev/${DISK}1 console=tty1
+}
+GRUB
+
+echo "  [5/6] Ставлю загрузчик GRUB..."
+mkdir -p /mnt/dev /mnt/proc /mnt/sys
+mount --bind /dev /mnt/dev
+mount -t proc none /mnt/proc
+mount -t sysfs none /mnt/sys
+chroot /mnt grub-install "/dev/$DISK" >/dev/null 2>&1 \
+  || chroot /mnt grub-install --force "/dev/$DISK" >/dev/null 2>&1
+sync
+
+echo "  [6/6] Завершаю..."
+umount /mnt/dev /mnt/proc /mnt/sys 2>/dev/null
+umount /mnt 2>/dev/null
+sync
+echo "  Готово!"
+exit 0

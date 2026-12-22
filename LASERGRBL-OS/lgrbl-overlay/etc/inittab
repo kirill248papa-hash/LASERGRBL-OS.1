@@ -1,0 +1,8 @@
+# LASERGRBL OS — инициализация системы
+::sysinit:/etc/init.d/rcS
+# Рабочий стол LASERGRBL OS (анимация лазера + управление станком)
+tty1::respawn:/usr/bin/lgrbl-os
+# Аварийная консоль: Ctrl+Alt+F2
+tty2::askfirst:/bin/sh
+::ctrlaltdel:/sbin/reboot
+::restart:/sbin/init

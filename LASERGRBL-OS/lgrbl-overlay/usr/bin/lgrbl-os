@@ -1,0 +1,6 @@
+#!/bin/sh
+# Запуск рабочего стола LASERGRBL OS (SDL fbcon, без X11)
+export SDL_VIDEODRIVER=fbcon
+export SDL_FBDEV=/dev/fb0
+cd /opt/lgrbl
+exec python3 /opt/lgrbl/main.py
